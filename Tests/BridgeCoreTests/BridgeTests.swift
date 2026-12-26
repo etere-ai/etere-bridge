@@ -76,9 +76,10 @@ import Testing
         bridge.turn(on: true)
         try await until("on") { bridge.stage == .ready }
         #expect(bridge.active?.id.family == .airspyHF)
-        let listener = try Listener(port: bridge.port)
-        _ = try await away { try listener.greeting() }
         for rate: UInt32 in [1_024_000, 2_400_000, 250_000] {
+            // A caller each: samples at the last rate would still be on their way.
+            let listener = try Listener(port: bridge.port)
+            _ = try await away { try listener.greeting() }
             listener.write(Listener.order(0x02, rate) + Listener.order(0x01, 7_100_000))
             try await until("rate") { port.lastOpened?.state.rate == Double(rate) }
             _ = try await away { try listener.read(4 * Int(rate)) }
@@ -87,11 +88,11 @@ import Testing
             _ = try await away { try listener.read(4 * Int(rate)) }
             #expect(abs(began.duration(to: .now) / .seconds(1) - 2) < 0.3)
             #expect(abs(try await away { try listener.strongest(rate: Double(rate)) } - 50_000) < 1_200)
+            // Raised from a thousandth of full scale to half of it.
+            let bytes = try await away { try listener.read(20_000) }
+            #expect((100 ... 250).contains(Int(bytes.max()!) - Int(bytes.min()!)))
+            #expect(bridge.telemetry.lostSamples == 0)
         }
-        // Raised from a thousandth of full scale to half of it.
-        let bytes = try await away { try listener.read(20_000) }
-        #expect((100 ... 250).contains(Int(bytes.max()!) - Int(bytes.min()!)))
-        #expect(bridge.telemetry.lostSamples == 0)
         await bridge.shutDown()
     }
 
