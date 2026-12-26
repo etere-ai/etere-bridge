@@ -18,6 +18,11 @@ struct Credits: View {
              authors: "Steve Markgraf, Dimitri Stolnikov, Hoernchen, Kyle Keen", licence: "GPL-2.0"),
         Part(id: "libairspyhf", what: "BSD-3-Clause",
              authors: "Youssef Touil, Ian Gilmour, Benjamin Vernoux, Michael Ossmann, Jared Boone, Leif Asbrink", licence: "airspyhf-BSD-3-Clause"),
+        Part(id: "libairspy, requests of the Airspy Mini", what: "BSD-3-Clause",
+             authors: "Michael Ossmann, Jared Boone, Youssef Touil, Benjamin Vernoux, Ian Gilmour", licence: "airspyone-BSD-3-Clause"),
+        Part(id: "Hamlib, rigctld 4.7.2", what: "GPL-2.0-or-later",
+             authors: "Frank Singleton, Stephane Fillod, Mike Black, Nate Bargmann, The Hamlib Group", licence: "GPL-2.0"),
+        Part(id: "Hamlib, library", what: "LGPL-2.1-or-later", authors: "The Hamlib Group", licence: "LGPL-2.1"),
         Part(id: "libusb", what: "LGPL-2.1-or-later", authors: "Johannes Erdfelt, Daniel Drake, Nathan Hjelm, Peter Stuge...",
              licence: "LGPL-2.1"),
     ]

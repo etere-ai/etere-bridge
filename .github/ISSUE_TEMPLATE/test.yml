@@ -4,7 +4,7 @@ title: "[Test] "
 body:
   - type: input
     id: receiver
-    attributes: { label: Receiver, description: Maker and exact model. }
+    attributes: { label: Receiver or radio, description: Maker and exact model. }
     validations: { required: true }
   - type: input
     id: mac
@@ -12,7 +12,7 @@ body:
     validations: { required: true }
   - type: input
     id: program
-    attributes: { label: What you listened with, placeholder: "Etere.AI on iPhone, SDR++" }
+    attributes: { label: Which program you used, placeholder: "Etere.AI on iPhone, SDR++, WSJT-X" }
     validations: { required: true }
   - type: textarea
     id: story

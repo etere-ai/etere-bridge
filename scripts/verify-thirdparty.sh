@@ -10,6 +10,8 @@ grep -v '^#' "$root/ThirdParty/SOURCES" | while IFS='|' read -r name version url
     mkdir "$work/$name"
     curl -sfL -o "$work/$name.archive" "$url"
     echo "$sum  $work/$name.archive" | shasum -a 256 -c - >/dev/null
+    # Not kept here, only built: the sum is all there is to check.
+    if [[ ! -d "$root/ThirdParty/$name" ]]; then echo "$name $version: archive as published"; continue; fi
     tar xf "$work/$name.archive" -C "$work/$name" --strip-components 1
     checked=0
     for file in "$root/ThirdParty/$name"/**/*(.); do

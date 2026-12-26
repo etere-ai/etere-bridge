@@ -7,7 +7,10 @@ import SwiftUI
 
 public struct BridgePanel: View {
     @Bindable private var bridge: Bridge
+    private let desk: RigDesk
+    private let reports: ReportDesk
     private let login: LoginItem
+    @AppStorage("showing") private var showing = Side.receiver
     @State private var askingAboutPower = false
     @State private var showingCredits = false
     @State private var copied: Copied?
@@ -15,12 +18,41 @@ public struct BridgePanel: View {
 
     private enum Copied { case address, diagnostics }
 
-    public init(bridge: Bridge, login: LoginItem) {
+    public enum Side: String { case receiver, radio }
+
+    public init(bridge: Bridge, desk: RigDesk, reports: ReportDesk, login: LoginItem) {
         self.bridge = bridge
+        self.desk = desk
+        self.reports = reports
         self.login = login
     }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let letter = reports.letter { ReportRow(reports: reports, letter: letter, bridge: bridge, desk: desk) }
+            Picker(tr("Which"), selection: $showing) {
+                Text(tr("USB receiver")).tag(Side.receiver)
+                Text(tr("Your radio")).tag(Side.radio)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            switch showing {
+            case .receiver: receiverSide
+            case .radio: RigPanel(desk: desk)
+            }
+            Divider()
+            SwitchRow(tr("Open at login"), login.needsApproval ? tr("Allow it in System Settings, General, Login Items.") : nil,
+                      isOn: Binding(get: { login.isOn }, set: { login.turn(on: $0) }))
+            Divider()
+            feedback
+            footer
+        }
+        .padding(20)
+        .frame(width: 380)
+        .sheet(isPresented: $showingCredits) { Credits() }
+    }
+
+    private var receiverSide: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
             if case .blocked(let problem) = bridge.stage {
@@ -33,13 +65,7 @@ public struct BridgePanel: View {
             traffic
             Divider()
             switches
-            Divider()
-            feedback
-            footer
         }
-        .padding(20)
-        .frame(width: 380)
-        .sheet(isPresented: $showingCredits) { Credits() }
         .alert(tr("Put power on the antenna cable?"), isPresented: $askingAboutPower) {
             Button(tr("Cancel"), role: .cancel) {}
             Button(tr("Turn on")) { bridge.setBiasTee(true) }
@@ -57,11 +83,7 @@ public struct BridgePanel: View {
                 HStack(spacing: 7) {
                     Circle().fill(light).frame(width: 9, height: 9)
                     Text(bridge.stage.headline).font(.title3.weight(.semibold))
-                    Text("beta")
-                        .font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: .capsule)
+                    BetaBadge()
                 }
                 .accessibilityElement(children: .combine)
                 receiver.font(.callout).foregroundStyle(.secondary)
@@ -112,9 +134,9 @@ public struct BridgePanel: View {
     private var address: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                field(tr("Address"), bridge.address ?? tr("no network"))
+                Field(tr("Address"), bridge.address ?? tr("no network"))
                 if bridge.isOn {
-                    field(tr("Port"), String(bridge.port))
+                    Field(tr("Port"), String(bridge.port))
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tr("Port")).font(.caption).foregroundStyle(.secondary)
@@ -142,14 +164,6 @@ public struct BridgePanel: View {
         }
     }
 
-    private func field(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3.monospacedDigit()).textSelection(.enabled).frame(height: 24)
-        }
-        .padding(.trailing, 10)
-    }
-
     private func copy(_ text: String, as what: Copied) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
@@ -167,46 +181,34 @@ public struct BridgePanel: View {
         let busy = t.client != nil
         return VStack(alignment: .leading, spacing: 8) {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 6) {
-                row(tr("Listening"), t.client ?? tr("nobody"))
-                row(tr("Frequency"), busy ? Reading.frequency(t.frequency) : tr("n/a"))
-                row(tr("Sample rate"), busy ? Reading.sampleRate(t.sampleRate) : tr("n/a"))
-                row(tr("Lost samples"), busy ? Reading.lost(t) : tr("n/a"))
+                TableRow(tr("Listening"), t.client ?? tr("nobody"))
+                TableRow(tr("Frequency"), busy ? Reading.frequency(t.frequency) : tr("n/a"))
+                TableRow(tr("Sample rate"), busy ? Reading.sampleRate(t.sampleRate) : tr("n/a"))
+                TableRow(tr("Lost samples"), busy ? Reading.lost(t) : tr("n/a"))
             }
             if busy, t.lostSamples > 0 {
-                note(tr("The network does not keep up. Move closer to the router, use a cable, or lower the sample rate in the program."))
+                Note(tr("The network does not keep up. Move closer to the router, use a cable, or lower the sample rate in the program."))
             }
             if bridge.active?.id.family == .airspyHF {
-                note(tr("This receiver hears more than this protocol can carry: eight bits, about 50 dB between the strongest and the weakest signal. The level is adjusted by itself."))
+                Note(tr("This receiver hears more than this protocol can carry: eight bits, about 50 dB between the strongest and the weakest signal. The level is adjusted by itself."))
+            }
+            if bridge.active?.id.family == .airspyMini {
+                Note(tr("It covers 24 to 1700 MHz: no shortwave without a converter in front. Never tried with a real one: if the band is mirrored, tell us."))
             }
             if let stranger = t.refusedStranger {
-                note(tr("Turned away %@: it is not on your network.", stranger))
+                Note(tr("Turned away %@: it is not on your network.", stranger))
             }
         }
-    }
-
-    private func row(_ title: String, _ value: String) -> some View {
-        GridRow {
-            Text(title).foregroundStyle(.secondary)
-            Text(value).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: switches
 
     private var switches: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            switchRow(tr("Power the antenna (bias tee)"),
-                      powerNote,
-                      isOn: Binding(get: { bridge.biasTeeIsOn || bridge.biasTee == .alwaysOn },
-                                    set: { $0 ? askingAboutPower = true : bridge.setBiasTee(false) }))
-                .disabled(bridge.biasTee != .switchable)
-            switchRow(tr("Open at login"), login.needsApproval ? tr("Allow it in System Settings, General, Login Items.") : nil,
-                      isOn: Binding(get: { login.isOn }, set: { login.turn(on: $0) }))
-        }
+        SwitchRow(tr("Power the antenna (bias tee)"),
+                  powerNote,
+                  isOn: Binding(get: { bridge.biasTeeIsOn || bridge.biasTee == .alwaysOn },
+                                set: { $0 ? askingAboutPower = true : bridge.setBiasTee(false) }))
+            .disabled(bridge.biasTee != .switchable)
     }
 
     private var powerNote: String? {
@@ -215,19 +217,14 @@ public struct BridgePanel: View {
         switch bridge.biasTee {
         case .switchable: return nil
         case .none: return tr("This receiver does not have it.")
+        case .notDriven: return tr("This app does not drive it on this receiver.")
         case .alwaysOn: return tr("This stick is programmed to keep it always on.")
         }
     }
 
-    private func switchRow(_ title: String, _ detail: String?, isOn: Binding<Bool>) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                if let detail { note(detail) }
-            }
-            Spacer()
-            Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
-        }
+    private var somethingWentWrong: Bool {
+        if case .blocked = desk.stage { return true }
+        return !bridge.mishaps.isEmpty
     }
 
     private var feedback: some View {
@@ -237,11 +234,14 @@ public struct BridgePanel: View {
                 Spacer()
                 Button(copied == .diagnostics ? tr("Copied") : tr("Copy diagnostics"),
                        systemImage: copied == .diagnostics ? "checkmark" : "stethoscope") {
-                    copy(Diagnostics.text(for: bridge), as: .diagnostics)
+                    copy(Diagnostics.text(for: bridge, desk), as: .diagnostics)
                 }
                 .controlSize(.small)
             }
-            note(tr("This is a beta and we are looking for testers. Diagnostics stay on the clipboard: they hold no addresses, names or serial numbers, and go nowhere unless you paste them."))
+            if somethingWentWrong, reports.letter == nil {
+                Button(tr("Send the diagnostics"), systemImage: "paperplane") { reports.offerDiagnostics(bridge, desk) }.controlSize(.small)
+            }
+            Note(tr("This is a beta and we are looking for testers. Diagnostics hold no addresses, names or serial numbers, and nothing leaves the Mac by itself."))
         }
     }
 

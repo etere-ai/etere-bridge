@@ -33,6 +33,11 @@ extension Problem {
 }
 
 enum Reading {
+    /// Down to the hertz: a radio's dial is read that way.
+    static func dial(_ hz: Double) -> String {
+        tr("%@ MHz", (hz / 1_000_000).formatted(.number.precision(.fractionLength(6))))
+    }
+
     static func frequency(_ hz: UInt32) -> String {
         tr("%@ MHz", (Double(hz) / 1_000_000).formatted(.number.precision(.fractionLength(3 ... 6))))
     }
@@ -45,5 +50,45 @@ enum Reading {
         guard t.lostSamples > 0 else { return tr("none") }
         let share = Double(t.lostSamples) / Double(t.lostSamples + t.sentSamples)
         return share.formatted(.percent.precision(.significantDigits(2)))
+    }
+}
+
+extension RigDesk.Stage {
+    var headline: String {
+        switch self {
+        case .off: tr("Off")
+        case .calling: tr("Calling the radio")
+        case .silent: tr("No answer")
+        case .ready: tr("The radio answers")
+        case .blocked: tr("Something is in the way")
+        }
+    }
+}
+
+extension RigDesk.Trouble {
+    func explanation(port: UInt16) -> String {
+        switch self {
+        case .portInUse:
+            tr("Another program is already using port %@. Close it, or choose another port here.", String(port))
+        case .cannotListen:
+            tr("The Mac did not let the app open port %@. Try another one.", String(port))
+        case .engineMissing:
+            tr("A piece of the app is missing. Download it again.")
+        case .engineStopped:
+            tr("The program that speaks to the radio has stopped. Press Start to try again.")
+        }
+    }
+}
+
+extension RigModel {
+    /// Hamlib's word for how far the driver has been tried.
+    var verdict: String {
+        switch status {
+        case "Stable": tr("stable")
+        case "Beta": tr("beta")
+        case "Alpha": tr("alpha")
+        case "Buggy": tr("has known defects")
+        default: tr("untested")
+        }
     }
 }

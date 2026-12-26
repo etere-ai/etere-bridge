@@ -1,5 +1,6 @@
 # name | version | archive | SHA-256 of the archive | root of the files inside it
-# Files are unmodified copies. Ours are the module.modulemap files and no-fc2580.
+# Files are unmodified copies. hamlib has no folder here: scripts/build-hamlib.sh fetches it. Ours are the module.modulemap files and no-fc2580.
 librtlsdr|81c394da3c97542734d16899d8b34c2fb62d76ba (9 Dec 2026, after v1.3.6)|https://github.com/rtlsdrblog/rtl-sdr-blog/archive/81c394da3c97542734d16899d8b34c2fb62d76ba.tar.gz|bd3552b61b917727980a6556a5d5ac23737225f98e87f5b4053fc33278c067d5|.
 libusb|1.0.30|https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2|fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf|.
 airspyhf|2e2bf92e989fea791f5065caaa1d0a5b9e2c2919 (23 Dec 2026, 1.8.2)|https://github.com/airspy/airspyhf/archive/2e2bf92e989fea791f5065caaa1d0a5b9e2c2919.tar.gz|e7069dcc1359bd47045a392294c3f0d1c4275e841ae0334a2bd30421bc8ebb5d|libairspyhf
+hamlib|4.7.2|https://github.com/Hamlib/Hamlib/releases/download/4.7.2/hamlib-4.7.2.tar.gz|ae1fcf2dbc80ea0786ea8f047b09399c3f7737d1930442f61a031708ed33e88f|.

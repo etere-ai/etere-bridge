@@ -40,7 +40,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright 2026 Andrea Piani. GPL-2.0-or-later.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>To let the devices on your network find this receiver.</string>
+	<string>To let the devices on your network find the receiver, and to reach a radio that is on the network.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

@@ -24,7 +24,7 @@ public enum Command: Equatable, Sendable {
 }
 
 public struct ReceiverInfo: Identifiable, Equatable, Sendable {
-    public enum Family: Sendable { case rtlSDR, airspyHF }
+    public enum Family: Sendable { case rtlSDR, airspyHF, airspyMini }
 
     /// Position in the driver's list. Serial numbers do not tell two sticks
     /// apart: most leave the factory as 00000001.
@@ -52,6 +52,8 @@ public struct ReceiverInfo: Identifiable, Equatable, Sendable {
 /// Power on the antenna socket, for amplifiers at the other end of the cable.
 public enum BiasTee: Sendable {
     case none, switchable
+    /// There is one, and this app leaves it alone.
+    case notDriven
     /// Programmed to stay on whatever it is told.
     case alwaysOn
 }

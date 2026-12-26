@@ -19,11 +19,17 @@ import Testing
         port.refuse(with: nil)
         while bridge.stage != .ready { try await Task.sleep(for: .milliseconds(20)) }
 
-        let text = Diagnostics.text(for: bridge)
+        var setup = RigDesk.Setup()
+        setup.model = 3073
+        setup.device = "/dev/cu.usbserial-SERIAL88"
+        let desk = RigDesk(engine: RigTests.engine, setup: setup)
+        while desk.link == nil { try await Task.sleep(for: .milliseconds(20)) }
+        let text = Diagnostics.text(for: bridge, desk)
         #expect(text.contains("RTLSDRBlog Blog V4, tuner R828D"))
         #expect(text.contains("macOS") && text.contains("lost: 0"))
         #expect(text.components(separatedBy: "receiverBusy").count == 2)
-        #expect(!text.contains("SERIAL77"))
+        #expect(text.contains("Radio: Icom IC-7300 (3073, Stable), default speed"))
+        #expect(!text.contains("SERIAL77") && !text.contains("SERIAL88"))
         #expect(!text.contains(/\d+\.\d+\.\d+\.\d+/))
         #expect(!text.contains(NSUserName()) && !text.contains(ProcessInfo.processInfo.hostName))
         await bridge.shutDown()

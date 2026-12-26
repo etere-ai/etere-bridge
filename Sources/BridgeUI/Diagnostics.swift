@@ -9,13 +9,24 @@ import Foundation
 /// serial numbers, no names of people or computers.
 @MainActor
 enum Diagnostics {
-    static func text(for bridge: Bridge) -> String {
-        let app = Bundle.main.infoDictionary
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
+    static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?" }
+    static var system: String {
         let system = ProcessInfo.processInfo.operatingSystemVersion
+        return "macOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion), \(architecture)"
+    }
+
+    /// Something to complain about, in a word or two.
+    static func lastTrouble(_ bridge: Bridge, _ desk: RigDesk) -> String {
+        if case .blocked(let trouble) = desk.stage { return "radio \(trouble)" }
+        return bridge.mishaps.last.map { name($0.what) } ?? "none"
+    }
+
+    static func text(for bridge: Bridge, _ desk: RigDesk) -> String {
         let t = bridge.telemetry
         var lines = [
-            "Etere Bridge \(app?["CFBundleShortVersionString"] ?? "?") beta (\(app?["CFBundleVersion"] ?? "?"))",
-            "macOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion), \(architecture)",
+            "Etere Bridge \(version) beta (\(build))",
+            system,
             "Receiver: \(receiver(of: bridge))",
             "State: \(name(bridge.stage))",
             "Sample rate: \(t.sampleRate)",
@@ -23,7 +34,19 @@ enum Diagnostics {
         ]
         lines.append(bridge.mishaps.isEmpty ? "Errors: none" : "Errors:")
         lines += bridge.mishaps.suffix(10).map { "  \($0.when.formatted(.iso8601)) \(name($0.what))" }
+        lines += radio(desk)
         return lines.joined(separator: "\n")
+    }
+
+    /// Not the name of the port: adapters carry their serial number in it.
+    private static func radio(_ desk: RigDesk) -> [String] {
+        guard let model = desk.model else { return ["Radio: none chosen"] }
+        let speed = desk.setup.speed.map { "\($0) baud" } ?? "default speed"
+        return [
+            "Radio: \(model.maker) \(model.name) (\(model.id), \(model.status)), \(speed)",
+            "Radio state: \(desk.stage), tuned: \(desk.dial.frequency == nil ? "not read" : "read"), programs: \(desk.traffic.clients.count)",
+            "Open to home: \(desk.setup.openToHome), transmit: \(desk.mayTransmit), orders refused: \(desk.traffic.refusedOrders)",
+        ]
     }
 
     private static var architecture: String {

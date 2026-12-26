@@ -18,10 +18,6 @@ public struct Telemetry: Equatable, Sendable {
     public var refusedStranger: String?
 }
 
-public enum ServerError: Error, Equatable, Sendable {
-    case portInUse, failed
-}
-
 /// An rtl_tcp server for one receiver and one client at a time.
 ///
 /// Everything about connections happens on `net`. What goes to the receiver
@@ -69,42 +65,15 @@ final class StreamServer: @unchecked Sendable {
     }
 
     private func listen(advertised: Bool) async throws(ServerError) {
-        let options = NWProtocolTCP.Options()
-        options.noDelay = true
-        options.enableKeepalive = true
-        options.keepaliveIdle = 10
-        let parameters = NWParameters(tls: nil, tcp: options)
-        parameters.allowLocalEndpointReuse = true
-        // IPv6 has no private range a home really uses: devices there talk with
-        // public addresses. Leaving it closed sends them to IPv4 at once.
-        (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
-
-        let listener: NWListener
-        do { listener = try NWListener(using: parameters, on: port) } catch { throw .failed }
-        if advertised { listener.service = NWListener.Service(type: "_rtl-tcp._tcp") }
-        listener.newConnectionHandler = { [weak self] in self?.welcome($0) }
-
-        let outcome: ServerError? = await withCheckedContinuation { continuation in
-            // Touched on `net` only.
-            nonisolated(unsafe) var waiting: CheckedContinuation<ServerError?, Never>? = continuation
-            listener.stateUpdateHandler = { [weak self] state in
-                switch state {
-                case .ready:
-                    self?.listener = listener
-                    self?.telemetry.withLock { $0.isListening = true }
-                    waiting?.resume(returning: nil)
-                case .waiting(let error), .failed(let error):
-                    listener.cancel()
-                    if waiting == nil { self?.listenerDied() }
-                    waiting?.resume(returning: error == .posix(.EADDRINUSE) ? .portInUse : .failed)
-                default:
-                    return
-                }
-                waiting = nil
+        let listener = try await NWListener.open(port: port, service: advertised ? "_rtl-tcp._tcp" : nil, queue: net,
+                                                 welcome: { [weak self] in self?.welcome($0) }, died: { [weak self] in self?.listenerDied() })
+        await withCheckedContinuation { continuation in
+            net.async {
+                self.listener = listener
+                self.telemetry.withLock { $0.isListening = true }
+                continuation.resume()
             }
-            listener.start(queue: net)
         }
-        if let outcome { throw outcome }
     }
 
     private func listenerDied() {
@@ -115,14 +84,13 @@ final class StreamServer: @unchecked Sendable {
 
     /// Frees the port and the receiver.
     func stop() async {
-        await withCheckedContinuation { continuation in
+        let listener = await withCheckedContinuation { continuation in
             net.async {
-                guard let listener = self.listener else { return continuation.resume() }
+                continuation.resume(returning: self.listener)
                 self.listener = nil
-                listener.stateUpdateHandler = { if case .cancelled = $0 { continuation.resume() } }
-                listener.cancel()
             }
         }
+        await listener?.close(on: net)
         await detach()
     }
 
@@ -179,7 +147,7 @@ final class StreamServer: @unchecked Sendable {
     private func welcome(_ connection: NWConnection) {
         guard case .hostPort(.ipv4(let address), _) = connection.endpoint, admits(address) else {
             if case .hostPort(let host, _) = connection.endpoint {
-                telemetry.withLock { $0.refusedStranger = Self.plain(host) }
+                telemetry.withLock { $0.refusedStranger = host.plain }
             }
             return connection.cancel()
         }
@@ -189,12 +157,7 @@ final class StreamServer: @unchecked Sendable {
             next = connection
             return
         }
-        begin(connection, from: Self.plain(.ipv4(address)), receiver)
-    }
-
-    /// Without the interface Network.framework appends ("127.0.0.1%lo0").
-    private static func plain(_ host: NWEndpoint.Host) -> String {
-        String("\(host)".prefix { $0 != "%" })
+        begin(connection, from: NWEndpoint.Host.ipv4(address).plain, receiver)
     }
 
     private func begin(_ connection: NWConnection, from address: String, _ receiver: any Receiver) {
