@@ -54,7 +54,7 @@ struct Credits: View {
             }
         }
         .padding(20)
-        .frame(width: 460)
+        .frame(width: 520)
     }
 
     private static func text(of licence: String) -> String {
