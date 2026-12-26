@@ -29,6 +29,7 @@ notarize() {
 out="$root/build.noindex/release"
 rm -rf "$out"
 mkdir -p "$out/image"
+# SKIP_BUILD=1 takes the app build-app.sh has just made.
 if [[ ${SKIP_BUILD:-} != 1 ]]; then scripts/build-app.sh; fi
 ditto "build.noindex/app/Etere Bridge.app" "$out/image/Etere Bridge.app"
 app="$out/image/Etere Bridge.app"
@@ -42,6 +43,7 @@ xcrun stapler staple -q "$app"
 
 name="EtereBridge-$VERSION-beta"
 git archive --format=tar.gz --prefix="$name-source/" -o "$out/image/$name-source.tar.gz" HEAD
+cp "$out/image/$name-source.tar.gz" "$out/"
 cp LICENSE "$out/image/LICENSE.txt"
 ln -s /Applications "$out/image/Applications"
 hdiutil create -quiet -volname "Etere Bridge" -srcfolder "$out/image" -format UDZO -fs HFS+ "$out/$name.dmg"
@@ -54,4 +56,4 @@ spctl -a -vv -t open --context context:primary-signature "$out/$name.dmg"
 # One copy of the app is enough for Launchpad and Spotlight.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" 2>/dev/null || true
 rm -rf "$out/image" "$out/app.zip"
-shasum -a 256 "$out/$name.dmg"
+shasum -a 256 "$out/$name.dmg" "$out/$name-source.tar.gz"
