@@ -1,0 +1,4 @@
+module CAirspyHF {
+    header "airspyhf.h"
+    export *
+}

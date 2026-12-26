@@ -1,0 +1,4 @@
+module CRTLSDR {
+    header "rtl-sdr.h"
+    export *
+}
