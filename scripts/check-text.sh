@@ -4,6 +4,8 @@
 set -eu
 cd "${0:A:h:h}"
 ours=($(git ls-files --cached --others --exclude-standard | grep -vE '^(LICENSE|ThirdParty/(librtlsdr|libusb|airspyhf)/|.*\.icns$)'))
-! grep -nP '\x{2013}|\x{2014}' $ours
-! grep -nE 'sk-[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY' $ours
+found=0
+grep -nF -e $'\u2013' -e $'\u2014' $ours && found=1
+grep -nE 'sk-[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY-' $ours && found=1
 echo "text checked: ${#ours} files"
+exit $found
