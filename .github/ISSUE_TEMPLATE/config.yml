@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask for another receiver
+    url: https://github.com/etere-ai/hardware/issues/new?template=device.yml
+    about: One that Etere Bridge does not know yet.

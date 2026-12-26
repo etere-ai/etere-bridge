@@ -1,0 +1,23 @@
+name: How it went
+description: It worked, it did not, or it half worked. All three are useful.
+title: "[Test] "
+body:
+  - type: input
+    id: receiver
+    attributes: { label: Receiver, description: Maker and exact model. }
+    validations: { required: true }
+  - type: input
+    id: mac
+    attributes: { label: Mac and system, placeholder: "MacBook Air M2, macOS 27" }
+    validations: { required: true }
+  - type: input
+    id: program
+    attributes: { label: What you listened with, placeholder: "Etere.AI on iPhone, SDR++" }
+    validations: { required: true }
+  - type: textarea
+    id: story
+    attributes: { label: What happened }
+    validations: { required: true }
+  - type: textarea
+    id: diagnostics
+    attributes: { label: Copy diagnostics, description: "The button in the window. It holds no addresses, names or serial numbers.", render: text }

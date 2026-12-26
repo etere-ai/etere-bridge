@@ -1,4 +1,10 @@
+<p align="center"><a href="https://etereai.com/resources/#bridge"><img src="https://raw.githubusercontent.com/etere-ai/etere-bridge/main/docs/banner.png" alt="Etere Bridge: your USB receiver, on every device at home"></a></p>
+
 # Etere Bridge
+
+**[Download the beta](https://github.com/etere-ai/etere-bridge/releases)** ·
+**[Tell us how it went](https://github.com/etere-ai/etere-bridge/issues/new?template=test.yml)** ·
+**[Website](https://etereai.com/resources/#bridge)**
 
 A small Mac app that puts a USB radio receiver on your home network. Plug the
 receiver into the Mac, press Start, and listen from Etere.AI on iPhone, iPad and
@@ -13,7 +19,16 @@ others). No Terminal, no Homebrew.
 **This is a beta.** It has been tested with simulated receivers only, not yet with
 real ones, and we are looking for testers: https://etereai.com/beta/
 
-Provisional name, version 0.1. By Andrea Piani, info@etereai.com.
+Version 0.1. By Andrea Piani, info@etereai.com.
+
+## Start
+
+1. Open the disk image and drag Etere Bridge to Applications.
+2. Plug the receiver into the Mac and press **Start**.
+3. In the program you listen with, type the address and the port shown in the window. Any program that speaks rtl_tcp will
+   do. In Etere.AI this comes with the next version.
+
+<img src="docs/window.png" width="380" alt="The window: address, port, frequency, sample rate, antenna power">
 
 ## What to know
 
