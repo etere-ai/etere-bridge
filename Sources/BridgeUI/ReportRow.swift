@@ -67,7 +67,7 @@ struct ReportText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Note(tr("This is all that is sent. No names, addresses or serial numbers."))
-            ScrollView([.vertical, .horizontal]) {
+            ScrollView {
                 Text(verbatim: text).font(.caption.monospaced()).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
             }
         }

@@ -251,6 +251,18 @@ private final class Counter: @unchecked Sendable {
         #expect(counter.received[0].body.count <= 64 * 1_024)
     }
 
+    /// The whole way to our mail, once in a while and by hand:
+    /// SEND_A_REAL_REPORT=1 swift test --filter allTheWay
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SEND_A_REAL_REPORT"] == "1")) func allTheWay() async throws {
+        installed()
+        try put(ips(id: "com.etereai.bridge", path: "x", image: "EtereBridge", symbol: "nothingReallyCrashed()", type: "PROVA"), "EtereBridge-1", age: 9)
+        let reports = ReportDesk(folder: folder, memory: memory)
+        await reports.look(bridge, desk)
+        #expect(try #require(reports.letter).signature.hasPrefix("PROVA"))
+        await reports.send()
+        #expect(reports.stage == .sent)
+    }
+
     @Test func diagnosticsGoTheSameWay() async throws {
         let counter = Counter(answering: [200])
         let reports = reports(counter)

@@ -67,7 +67,8 @@ public final class ReportDesk {
 
     private static func letter(_ crash: CrashReport?, version: String?, build: String?, system: String, signature: String, text: String) -> Letter {
         var report = "Signature: \(signature)\n\(text)"
-        while report.utf8.count > mostBytes { report.removeLast(max(1, (report.utf8.count - mostBytes) / 4)) }
+        // Quotes and line ends take two bytes on the way.
+        while let size = try? JSONEncoder().encode(report).count, size > mostBytes { report.removeLast((size - mostBytes) / 6 + 1) }
         return Letter(crash: crash, version: version ?? Diagnostics.version, build: build ?? Diagnostics.build, system: system, signature: signature, report: report)
     }
 

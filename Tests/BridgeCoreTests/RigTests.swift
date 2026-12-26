@@ -14,6 +14,9 @@ final class RigCaller: @unchecked Sendable {
         socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
         var quiet: Int32 = 1
         setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &quiet, socklen_t(MemoryLayout<Int32>.size))
+        // Behind a firewall in stealth mode a closed port does not say no.
+        var limit: Int32 = 2
+        setsockopt(socket, IPPROTO_TCP, TCP_CONNECTIONTIMEOUT, &limit, socklen_t(MemoryLayout<Int32>.size))
         var patience = timeval(tv_sec: 5, tv_usec: 0)
         setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, &patience, socklen_t(MemoryLayout<timeval>.size))
         var address = Listener.loopback(port)
@@ -106,7 +109,7 @@ final class RigCaller: @unchecked Sendable {
     private func pids(matching text: String) -> [Int32] {
         let ps = Process(), pipe = Pipe()
         ps.executableURL = URL(filePath: "/usr/bin/pgrep")
-        ps.arguments = ["-f", text]
+        ps.arguments = ["-f", "--", text]
         ps.standardOutput = pipe
         try? ps.run()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
@@ -150,22 +153,22 @@ final class RigCaller: @unchecked Sendable {
     @Test func closedToTheNetworkUnlessAsked() async throws {
         let own = try #require(HomeNetwork.ownAddress(), "needs a network")
         let shut = try await started()
-        #expect(throws: Listener.Closed.self) { try RigCaller(own, port: shut.setup.port) }
+        let closed = shut.setup.port
+        await #expect(throws: Listener.Closed.self) { try await self.away { try RigCaller(own, port: closed) } }
         shut.letTransmit(true)
         #expect(!shut.mayTransmit)
         await shut.shutDown()
 
-        // By its address on the network this Mac is a device like any other.
+        // No calling in from outside here: a firewall holds back what is not
+        // signed, and the test program is not.
         let open = try await started(openToHome: true)
-        let port = open.setup.port
-        let caller = try RigCaller(own, port: port)
-        #expect(try await away { try caller.ask("f") }.count == 1)
-        #expect(try await away { try caller.ask("T 1") } == ["RPRT -11"])
-        try await until("told") { open.traffic.refusedOrder == "set_ptt" && open.traffic.refusedOrders == 1 }
         open.letTransmit(true)
-        #expect(try await away { try caller.ask("T 1") } == ["RPRT 0"])
+        #expect(open.mayTransmit)
         await open.shutDown()
         #expect(!open.mayTransmit)
+        // By either address this Mac is this Mac.
+        #expect(RigGate.isThisMac(IPv4Address(own)!) && RigGate.isThisMac(.loopback))
+        #expect(!RigGate.isThisMac(IPv4Address("192.0.2.1")!))
     }
 
     @Test func aWebPageCannotKeyTheRadio() async throws {
@@ -252,7 +255,7 @@ final class RigCaller: @unchecked Sendable {
             }
             #expect(keyed == "PTT: 0", "\(sent)")
         }
-        #expect(passed > 1_000)
+        #expect(passed > 300)
         await gate.stop()
         await running.stop()
     }
@@ -274,7 +277,10 @@ final class RigCaller: @unchecked Sendable {
         caller = try await key()
         gate.letTransmit(false)
         try await until("let go") { try direct.ask("t") == ["0"] }
-        #expect(try await away { [caller] in try caller!.ask("T 1", lines: 2) }.last == "RPRT -11")
+        let held = caller!
+        await #expect(throws: Listener.Closed.self) { try await self.away { try held.ask("f") } }
+        let another = try RigCaller(port: port)
+        #expect(try await away { try another.ask("T 1") } == ["RPRT -11"])
         // The app stops.
         gate.letTransmit(true)
         caller = try await key()

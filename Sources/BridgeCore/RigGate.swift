@@ -38,13 +38,12 @@ final class RigGate: @unchecked Sendable {
     private var visits: [Visit] = []
     private var whenEmpty: (() -> Void)?
 
-    /// One program, and its own line to rigctld.
-    private final class Visit {
+    /// One program, and its own line to rigctld. Touched on `net` only, like the rest.
+    private final class Visit: @unchecked Sendable {
         let client: NWConnection
         let engine: NWConnection
         let address: String
         let isLocal: Bool
-        /// Touched on `net` only, like the rest.
         var orders = RigOrders()
         var isFirst = true
         var hasKeyed = false
@@ -58,7 +57,7 @@ final class RigGate: @unchecked Sendable {
         }
     }
 
-    init(port: UInt16, engine: UInt16, openToHome: Bool, isThisMac: @escaping Admission = { $0.isLoopback },
+    init(port: UInt16, engine: UInt16, openToHome: Bool, isThisMac: @escaping Admission = RigGate.isThisMac,
          admits: @escaping Admission = HomeNetwork.contains, onDeath: @escaping @Sendable () -> Void) {
         self.port = NWEndpoint.Port(rawValue: port)!
         self.engine = .hostPort(host: .ipv4(.loopback), port: NWEndpoint.Port(rawValue: engine)!)
@@ -66,6 +65,11 @@ final class RigGate: @unchecked Sendable {
         self.isThisMac = isThisMac
         self.admits = admits
         self.onDeath = onDeath
+    }
+
+    /// By either address: once open, the window shows the one on the home network.
+    static func isThisMac(_ address: IPv4Address) -> Bool {
+        address.isLoopback || NWEndpoint.Host.ipv4(address).plain == HomeNetwork.ownAddress()
     }
 
     var snapshot: RigTraffic { traffic.withLock { $0 } }
@@ -103,11 +107,12 @@ final class RigGate: @unchecked Sendable {
         }
     }
 
-    /// Taken back, it also lets go of the key.
+    /// Taken back, it also lets go of the key, and of whoever held it: the
+    /// answer to an order they never gave would put all the next ones out of step.
     func letTransmit(_ on: Bool) {
         licensed.store(on, ordering: .sequentiallyConsistent)
         guard !on else { return }
-        net.async { self.visits.forEach { self.unkey($0) } }
+        net.async { self.visits.filter(\.hasKeyed).forEach { self.end($0) } }
     }
 
     // MARK: programs
