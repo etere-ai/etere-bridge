@@ -132,12 +132,12 @@ frequencies (0x0B, 0x0C), bias tee (0x0E), and any number out of range.
 
 Xcode 27 or its command line tools. Nothing else to install: the libraries are in
 `ThirdParty`, and Hamlib is fetched when it is first needed. The tests want
-`build-hamlib.sh` first.
+`build-hamlib.sh` first, and are optimized because some of them keep time.
 
 ```sh
 scripts/build-hamlib.sh         # rigctld, once; downloads Hamlib and checks its sum
 scripts/build-app.sh            # build.noindex/app/Etere Bridge.app
-swift test --no-parallel --scratch-path build.noindex
+swift test -c release -Xswiftc -enable-testing --no-parallel --scratch-path build.noindex
 scripts/snapshots.sh            # pictures of the window, drawn off screen
 scripts/verify-thirdparty.sh    # ThirdParty against the published archives
 scripts/symbolicate.sh report   # line numbers for a crash report

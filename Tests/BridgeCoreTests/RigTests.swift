@@ -59,8 +59,10 @@ final class RigCaller: @unchecked Sendable {
     static let engine: RigEngine = {
         let folder = FileManager.default.temporaryDirectory.appending(path: "rig-tests-\(getpid())")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for (name, place) in [("rigctld", "build.noindex/hamlib/rigctld"), ("RigKeeper", "build.noindex/debug/RigKeeper")] {
-            try? FileManager.default.createSymbolicLink(at: folder.appending(path: name), withDestinationURL: root.appending(path: place).resolvingSymlinksInPath())
+        // RigKeeper is built next to the tests.
+        let products = Bundle(for: RigCaller.self).bundleURL.deletingLastPathComponent()
+        for place in [root.appending(path: "build.noindex/hamlib/rigctld"), products.appending(path: "RigKeeper")] {
+            try? FileManager.default.createSymbolicLink(at: folder.appending(path: place.lastPathComponent), withDestinationURL: place)
         }
         return RigEngine(folder: folder)
     }()
