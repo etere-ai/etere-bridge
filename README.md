@@ -37,9 +37,28 @@ Version 0.2. By Andrea Piani, info@etereai.com.
 1. Open the disk image and drag Etere Bridge to Applications.
 2. Plug the receiver into the Mac and, under **USB receiver**, press **Start**.
 3. In the program you listen with, type the address and the port shown in the window. Any program that speaks rtl_tcp will
-   do. In Etere.AI this comes with the next version.
+   do. From Etere.AI 3.3.4 there is nothing to type: the receiver shows up by itself in Settings, under Receiver on
+   the network, on every device at home.
 
 <img src="docs/window.png" width="380" alt="The window: address, port, frequency, sample rate, antenna power">
+
+## On a Raspberry Pi
+
+No Mac to leave on? An RTL-SDR stick on a Raspberry Pi does the same job, with a script instead of the app:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/etere-ai/etere-bridge/main/raspberry/setup.sh
+less setup.sh            # it asks for administrator rights: have a look first
+sudo sh setup.sh
+```
+
+It installs the system's own `rtl_tcp`, starts it at every boot and whenever the stick is plugged back in, and
+announces it on the network, so Etere.AI 3.3.4 finds it by itself. Other programs take the address and the port it
+prints at the end. Only private addresses get in, one program at a time. `sudo sh setup.sh --remove` takes it away.
+
+Two differences from the app: only RTL-SDR sticks, and `rtl_tcp` obeys the order to switch the antenna power on, which
+Etere Bridge refuses. Etere.AI never sends it. The script is tried at every change on Ubuntu, Intel and ARM, without a
+stick. On a real Raspberry Pi with a real stick nobody has tried it yet: [tell us how it went](https://github.com/etere-ai/etere-bridge/issues/new?template=test.yml).
 
 ## Start with your radio
 

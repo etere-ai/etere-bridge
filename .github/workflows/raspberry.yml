@@ -1,0 +1,56 @@
+name: Raspberry Pi script
+
+on:
+  push:
+    paths: [raspberry/**, .github/workflows/raspberry.yml]
+  pull_request:
+    paths: [raspberry/**, .github/workflows/raspberry.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  # No stick in there: rtl_tcp starts, finds none and is started again, which is
+  # what it does on a Raspberry Pi that waits for one.
+  install:
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        system: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck raspberry/setup.sh
+      - run: sudo sh raspberry/setup.sh
+      - name: It is announced
+        run: |
+          sudo apt-get install -y avahi-utils
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            avahi-browse -rpt _rtl-tcp._tcp | tee seen
+            grep -q '^=.*;1234;' seen && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: It looks for a stick, and looks again
+        run: |
+          sleep 10
+          journalctl -u etere-bridge --no-pager | tee log
+          grep -q 'No supported devices found' log
+          test "$(systemctl show -p NRestarts --value etere-bridge)" -ge 2
+          systemctl is-enabled etere-bridge
+          systemd-analyze verify /etc/systemd/system/etere-bridge.service
+      - name: Strangers stay out
+        run: |
+          # The same rules on a server that has something to answer.
+          rules="-p IPAddressDeny=any $(grep '^IPAddressAllow=' /etc/systemd/system/etere-bridge.service | cut -d= -f2 | tr ' ' '\n' | sed 's/^/-p IPAddressAllow=/' | tr '\n' ' ')"
+          sudo ip addr add 203.0.113.7/32 dev lo
+          sudo systemd-run --unit=door $rules python3 -m http.server 8123 --bind 0.0.0.0
+          sleep 2
+          curl -sf -m 5 -o /dev/null http://127.0.0.1:8123/
+          ! curl -sf -m 5 -o /dev/null --interface 203.0.113.7 http://203.0.113.7:8123/
+      - name: A second time, then away
+        run: |
+          sudo sh raspberry/setup.sh
+          sudo sh raspberry/setup.sh --remove
+          ! systemctl is-active etere-bridge
+          test ! -e /etc/avahi/services/etere-bridge.service
