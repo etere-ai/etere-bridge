@@ -29,12 +29,13 @@ import Testing
     }
 
     private func command(_ code: UInt8, _ value: UInt32) -> Command? {
-        Wire.command(Wire.Order(code: code, value: value), gains: [0, 90, 250, 496], coverage: [500 ... 31_000_000, 60_000_000 ... 260_000_000])
+        Wire.command(Wire.Order(code: code, value: value), gains: [0, 90, 250, 496], coverage: [500 ... 31_000_000, 64_000_000 ... 260_000_000])
     }
 
     @Test func numbersOutOfRangeNeverReachTheDriver() {
         #expect(command(0x01, 0) == nil)
         #expect(command(0x01, 45_000_000) == nil)
+        #expect(command(0x01, 62_000_000) == nil)
         #expect(command(0x01, 260_000_001) == nil)
         #expect(command(0x01, 260_000_000) == .frequency(260_000_000))
         #expect(command(0x01, .max) == nil)

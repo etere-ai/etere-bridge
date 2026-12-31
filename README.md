@@ -52,7 +52,8 @@ less setup.sh            # it asks for administrator rights: have a look first
 sudo sh setup.sh
 ```
 
-It installs the system's own `rtl_tcp`, starts it at every boot and whenever the stick is plugged back in, and
+It installs the system's own `rtl_tcp` (or builds version 2.0.3 in `/usr/local/lib/etere-bridge` where the system's is older and does not
+know the RTL-SDR Blog V4 or V4L, which takes a few minutes the first time), starts it at every boot and whenever the stick is plugged back in, and
 announces it on the network, so Etere.AI 3.3.4 finds it by itself. Other programs take the address and the port it
 prints at the end. Only private addresses get in, one program at a time. `sudo sh setup.sh --remove` takes it away.
 

@@ -33,7 +33,7 @@ final class HFPlus: Receiver, @unchecked Sendable {
     /// this one goes by the most common.
     let tuner = Tuner.r820t
     let gains = HFPlusGain.steps
-    let coverage: [ClosedRange<UInt32>] = [500 ... 31_000_000, 60_000_000 ... 260_000_000]
+    let coverage: [ClosedRange<UInt32>] = [500 ... 31_000_000, 64_000_000 ... 260_000_000]
     let biasTee: BiasTee
     private let device: OpaquePointer
     private let stream: EightBitStream

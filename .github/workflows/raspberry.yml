@@ -22,6 +22,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck raspberry/setup.sh
       - run: sudo sh raspberry/setup.sh
+      - name: It knows the V4 and the V4L
+        run: |
+          server=$(sed -n 's/^ExecStart=\([^ ]*\) .*/\1/p' /etc/systemd/system/etere-bridge.service)
+          lib=$(ldd "$server" | sed -n 's/.*librtlsdr[^ ]* => \([^ ]*\) .*/\1/p')
+          echo "$server $lib"
+          grep -q 'Blog V4L' "$lib"
       - name: It is announced
         run: |
           sudo apt-get install -y avahi-utils
@@ -54,3 +60,4 @@ jobs:
           sudo sh raspberry/setup.sh --remove
           ! systemctl is-active etere-bridge
           test ! -e /etc/avahi/services/etere-bridge.service
+          test ! -e /usr/local/lib/etere-bridge
